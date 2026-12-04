@@ -243,12 +243,13 @@ def gb2312_charset():
     global _GB2312_CHARSET
     if _GB2312_CHARSET is None:
         chars = set(chirp_common.CHARSET_ASCII)
-        for lead in range(0x81, 0xFF):
-            for trail in range(0x40, 0xFF):
-                try:
-                    chars.add(bytes([lead, trail]).decode('gb2312'))
-                except UnicodeDecodeError:
-                    continue
+        trails = bytes(range(0xA1, 0xFF))
+        # A NUL after each pair keeps decoding aligned across unassigned codes.
+        row = bytearray(3 * len(trails))
+        row[1::3] = trails
+        for lead in range(0xA1, 0xF8):
+            row[::3] = bytes([lead]) * len(trails)
+            chars.update(row.decode('gb2312', 'ignore').replace('\x00', ''))
         _GB2312_CHARSET = ''.join(sorted(chars))
     return _GB2312_CHARSET
 
